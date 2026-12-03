@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans antialiased;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-dark-surface rounded-lg border border-dark-border p-6;
+  }
+  
+  .btn-primary {
+    @apply bg-electric-blue hover:bg-blue-600 text-white font-medium px-4 py-2 rounded-lg transition-colors;
+  }
+  
+  .btn-secondary {
+    @apply bg-dark-surface hover:bg-gray-700 text-gray-100 font-medium px-4 py-2 rounded-lg border border-dark-border transition-colors;
+  }
+}

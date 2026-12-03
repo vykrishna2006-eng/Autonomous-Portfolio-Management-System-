@@ -1,0 +1,5 @@
+"""Core application components."""
+
+from src.core.config import get_settings, settings
+
+__all__ = ["get_settings", "settings"]

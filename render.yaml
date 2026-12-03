@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: yubi-wealth-backend
+    env: python
+    region: oregon
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn src.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.0
+      - key: MONGODB_URI
+        sync: false
+      - key: DATABASE_NAME
+        value: yubi_wealth
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: API_VERSION
+        value: v1
+      - key: CORS_ORIGINS
+        value: https://your-frontend.vercel.app
+      - key: SIMULATION_SEED
+        value: 42
+      - key: SIMULATION_MONTHS
+        value: 24
+      - key: NUM_CLIENTS
+        value: 50
