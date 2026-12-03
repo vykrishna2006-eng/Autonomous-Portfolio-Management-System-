@@ -2,21 +2,47 @@
 
 ## 🚀 Get Started in 3 Minutes
 
-### Option 1: Docker (Recommended)
+### ⚡ **EASIEST WAY (Windows - Recommended):**
+
+Just double-click this file:
+```
+START_ALL.ps1
+```
+
+Or run in PowerShell:
+```powershell
+.\START_ALL.ps1
+```
+
+This will:
+- ✅ Check and install dependencies
+- ✅ Start backend on http://localhost:8000
+- ✅ Start frontend on http://localhost:3000
+- ✅ Open browser automatically
+
+**To Stop:**
+```powershell
+.\STOP_ALL.ps1
+```
+
+---
+
+### Option 1: Docker (For Linux/Mac or if you have Docker Desktop)
+
+**⚠️ Note**: Since you're using **MongoDB Atlas** (cloud), Docker will work but requires .env setup first.
 
 ```bash
-# 1. Clone or navigate to the project
-cd "portfolio management"
-
-# 2. Set up environment
+# 1. Set up environment (REQUIRED!)
 cp .env.example .env
 # Edit .env with your MongoDB Atlas URI
 
-# 3. Start everything
+# 2. Start everything
 docker-compose up --build
 ```
 
-**That's it!** Open `http://localhost:3000` and login.
+**Access**: http://localhost:3000
+
+**⚠️ Windows Users**: Docker may have issues. Use the PowerShell scripts above instead!
 
 ---
 

@@ -1,28 +1,6 @@
 version: '3.8'
 
 services:
-  # MongoDB Service (optional - use if not using MongoDB Atlas)
-  mongodb:
-    image: mongo:7.0
-    container_name: yubi_wealth_mongodb
-    restart: unless-stopped
-    ports:
-      - "27017:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: yubi_wealth_password
-      MONGO_INITDB_DATABASE: yubi_wealth
-    volumes:
-      - mongodb_data:/data/db
-      - mongodb_config:/data/configdb
-    networks:
-      - yubi_network
-    healthcheck:
-      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   # Backend API Service
   backend:
     build:
@@ -33,12 +11,12 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - MONGODB_URI=${MONGODB_URI:-mongodb://admin:yubi_wealth_password@mongodb:27017/yubi_wealth?authSource=admin}
+      - MONGODB_URI=${MONGODB_URI}
       - DATABASE_NAME=${DATABASE_NAME:-yubi_wealth}
       - SECRET_KEY=${SECRET_KEY:-dev-secret-key-change-in-production}
       - ENVIRONMENT=${ENVIRONMENT:-production}
       - API_VERSION=${API_VERSION:-v1}
-      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000}
+      - CORS_ORIGINS=${CORS_ORIGINS:-http://localhost:3000,http://localhost}
       - SIMULATION_SEED=${SIMULATION_SEED:-42}
       - SIMULATION_MONTHS=${SIMULATION_MONTHS:-24}
       - NUM_CLIENTS=${NUM_CLIENTS:-50}
@@ -46,25 +24,19 @@ services:
     volumes:
       - ./logs:/app/logs
       - ./data:/app/data
-    depends_on:
-      mongodb:
-        condition: service_healthy
     networks:
       - yubi_network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
     command: >
       sh -c "
-        echo 'Waiting for MongoDB...' &&
-        sleep 10 &&
-        echo 'Initializing database...' &&
-        python -m src.database.init_db &&
+        echo '🚀 Starting Yubi Wealth Backend...' &&
         echo 'Starting FastAPI server...' &&
-        uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 4
+        uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 2
       "
 
   # Frontend Service
@@ -76,9 +48,8 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - REACT_APP_API_URL=http://localhost:8000
-      - REACT_APP_ENV=production
-      - NODE_ENV=production
+      - VITE_API_URL=http://localhost:8000
+      - NODE_ENV=development
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -86,30 +57,7 @@ services:
       - backend
     networks:
       - yubi_network
-    command: sh -c "npm install --silent && npm start"
-
-  # Nginx Reverse Proxy (optional - for production)
-  nginx:
-    image: nginx:alpine
-    container_name: yubi_wealth_nginx
-    restart: unless-stopped
-    ports:
-      - "80:80"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      - backend
-      - frontend
-    networks:
-      - yubi_network
-    profiles:
-      - production
-
-volumes:
-  mongodb_data:
-    driver: local
-  mongodb_config:
-    driver: local
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
 
 networks:
   yubi_network:
