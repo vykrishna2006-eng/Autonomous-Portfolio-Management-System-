@@ -4,7 +4,8 @@
 **Candidate Name**: Vallabhaneni Yaswanth Krishna  
 **Institution & Roll Identifier**: VIT-AP University | 23BCE20272  
 **GitHub Repository Link**: https://github.com/vykrishna2006-eng/Autonomous-Portfolio-Management-System-.git  
-**Target Commit Hash**: [TO BE UPDATED AFTER FINAL PUSH]
+**Target Commit Hash**: 04535b320119ee4c2cc7a2e657aaaa27aaf4fc74
+
 
 ---
 
