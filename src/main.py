@@ -123,11 +123,12 @@ async def version_info() -> Dict[str, Any]:
 
 
 # Import and include API routers
-from src.api.routes import dashboard, clients, simulation
+from src.api.routes import dashboard, clients, simulation, simulation_simple
 
 app.include_router(dashboard.router, prefix=f"/api/{settings.API_VERSION}", tags=["Dashboard"])
 app.include_router(clients.router, prefix=f"/api/{settings.API_VERSION}", tags=["Clients"])
 app.include_router(simulation.router, prefix=f"/api/{settings.API_VERSION}", tags=["Simulation"])
+app.include_router(simulation_simple.router, prefix=f"/api/{settings.API_VERSION}", tags=["Simulation Test"])
 
 
 if __name__ == "__main__":

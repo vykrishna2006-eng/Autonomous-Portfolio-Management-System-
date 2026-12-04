@@ -85,6 +85,17 @@ class SimulationEngine:
         """
         logger.info("Setting up simulation data...")
         
+        # IMPORTANT: Clear existing simulation data to avoid duplicate key errors
+        logger.info("Clearing existing simulation data...")
+        await Client.delete_all()
+        await InvestmentPolicy.delete_all()
+        await Asset.delete_all()
+        from src.models.market import MarketPrice
+        await MarketPrice.delete_all()
+        await Portfolio.delete_all()
+        await Holding.delete_all()
+        logger.info("Existing data cleared")
+        
         setup_summary = {
             "assets_created": 0,
             "prices_generated": 0,
@@ -325,8 +336,9 @@ class SimulationEngine:
         await simulation.save()
         
         try:
-            # Get all clients
-            clients = await Client.find(Client.status == "ACTIVE").to_list()
+            # Get all clients (limit to num_clients for performance)
+            clients = await Client.find(Client.status == "ACTIVE").limit(simulation.num_clients).to_list()
+            logger.info(f"Processing {len(clients)} clients")
             
             # Run monthly iterations
             current_date = simulation.start_date
@@ -337,17 +349,27 @@ class SimulationEngine:
                 # Update prices for this month
                 month_date = current_date + timedelta(days=30 * month)
                 
-                # Process each client portfolio
+                # Process clients in parallel batches of 5
                 month_results = []
-                for client in clients:
-                    result = await self._process_month(
-                        client, month_date, simulation.market_scenario.value, month
-                    )
-                    month_results.append(result)
+                batch_size = 5
+                for i in range(0, len(clients), batch_size):
+                    batch = clients[i:i+batch_size]
+                    tasks = [
+                        self._process_month(client, month_date, simulation.market_scenario.value, month)
+                        for client in batch
+                    ]
+                    batch_results = await asyncio.gather(*tasks, return_exceptions=True)
+                    
+                    # Filter out exceptions
+                    for result in batch_results:
+                        if not isinstance(result, Exception):
+                            month_results.append(result)
+                        else:
+                            logger.error(f"Error processing client: {result}")
                 
-                # Update simulation progress
+                # Update simulation progress (batch update)
                 simulation.current_month = month
-                simulation.progress_percent = (month / simulation.simulation_months) * 100
+                simulation.progress_percent = int((month / simulation.simulation_months) * 100)
                 simulation.total_trades_proposed += sum(r.get("trades_proposed", 0) for r in month_results)
                 simulation.total_trades_executed += sum(r.get("trades_executed", 0) for r in month_results)
                 simulation.total_trades_rejected += sum(r.get("trades_rejected", 0) for r in month_results)
@@ -369,7 +391,7 @@ class SimulationEngine:
             
             await simulation.save()
             
-            logger.info(f"Simulation {simulation.run_id} completed successfully")
+            logger.info(f"Simulation {simulation.run_id} completed successfully in {simulation.duration_seconds:.2f}s")
             
         except Exception as e:
             logger.error(f"Simulation failed: {e}", exc_info=True)

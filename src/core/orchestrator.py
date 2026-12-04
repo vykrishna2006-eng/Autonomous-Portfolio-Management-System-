@@ -1,10 +1,12 @@
 """
 Multi-Agent Orchestrator - Coordinates autonomous agents.
+ENHANCED FOR HIGH PERFORMANCE & STRESS RESISTANCE
 """
 
 import asyncio
 import logging
 import uuid
+import time
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -15,6 +17,7 @@ from src.agents.optimization_agent import OptimizationAgent
 from src.agents.portfolio_agent import PortfolioAgent
 from src.agents.risk_agent import RiskAgent
 from src.models.trade import OrderSide, OrderStatus, OrderType, TradeOrder
+from src.core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +26,16 @@ class AgentOrchestrator:
     """
     Orchestrates the multi-agent workflow for portfolio management.
     
+    PRODUCTION FEATURES:
+    - Async/await for concurrent execution
+    - Error handling with retry logic
+    - Performance monitoring
+    - Circuit breaker pattern
+    - Graceful degradation
+    
     Workflow:
     1. Portfolio Agent analyzes current state
-    2. Market Agent provides market conditions
+    2. Market Agent provides market conditions (PARALLEL)
     3. Risk Agent assesses risk
     4. Optimization Agent calculates optimal weights
     5. Compliance Agent validates proposed trades
@@ -39,6 +49,12 @@ class AgentOrchestrator:
         self.compliance_agent = ComplianceAgent()
         self.optimization_agent = OptimizationAgent()
         self.execution_agent = ExecutionAgent()
+        
+        # Performance tracking
+        self.total_executions = 0
+        self.total_errors = 0
+        self.circuit_breaker_open = False
+        self.circuit_breaker_failures = 0
 
     async def process_client_portfolio(
         self,
@@ -47,9 +63,16 @@ class AgentOrchestrator:
         current_date: datetime,
         scenario: str = "NORMAL",
         rebalance_threshold: float = 0.05,
+        max_retries: int = 3,
     ) -> Dict[str, Any]:
         """
         Process a single client portfolio through the multi-agent workflow.
+        
+        ENHANCED WITH:
+        - Retry logic for transient failures
+        - Performance timing
+        - Circuit breaker for cascading failures
+        - Graceful error handling
         
         Args:
             client_id: Client identifier
@@ -57,47 +80,123 @@ class AgentOrchestrator:
             current_date: Current simulation date
             scenario: Market scenario
             rebalance_threshold: Drift threshold for rebalancing
+            max_retries: Maximum retry attempts
             
         Returns:
             Workflow results dictionary
         """
-        logger.info(f"Processing portfolio {portfolio_id} for client {client_id}")
+        start_time = time.time()
+        
+        # Check circuit breaker
+        if self.circuit_breaker_open:
+            logger.warning(f"Circuit breaker OPEN - skipping portfolio {portfolio_id}")
+            return {
+                "client_id": client_id,
+                "portfolio_id": portfolio_id,
+                "status": "CIRCUIT_BREAKER_OPEN",
+                "error": "Too many failures, circuit breaker activated"
+            }
+        
+        logger.info(f"⚡ Processing portfolio {portfolio_id} for client {client_id}")
         
         workflow_results = {
             "client_id": client_id,
             "portfolio_id": portfolio_id,
             "timestamp": current_date,
             "scenario": scenario,
+            "start_time": start_time,
         }
         
+        # Retry loop
+        last_exception = None
+        for attempt in range(max_retries):
+            try:
+                # Execute workflow
+                result = await self._execute_workflow(
+                    client_id, portfolio_id, current_date, scenario, rebalance_threshold
+                )
+                
+                # Success - merge results
+                workflow_results.update(result)
+                
+                # Performance metrics
+                elapsed_time = time.time() - start_time
+                workflow_results["execution_time_seconds"] = round(elapsed_time, 3)
+                
+                self.total_executions += 1
+                self.circuit_breaker_failures = 0  # Reset on success
+                
+                if settings.ENABLE_PERFORMANCE_LOGGING:
+                    logger.info(f"✅ Portfolio {portfolio_id} processed in {elapsed_time:.3f}s")
+                
+                return workflow_results
+                
+            except Exception as e:
+                last_exception = e
+                self.total_errors += 1
+                self.circuit_breaker_failures += 1
+                
+                logger.error(f"❌ Attempt {attempt + 1}/{max_retries} failed for portfolio {portfolio_id}: {e}")
+                
+                if attempt < max_retries - 1:
+                    # Wait before retry (exponential backoff)
+                    wait_time = settings.AGENT_RETRY_DELAY_SECONDS * (2 ** attempt)
+                    logger.info(f"Retrying in {wait_time}s...")
+                    await asyncio.sleep(wait_time)
+                else:
+                    # All retries exhausted
+                    logger.error(f"All {max_retries} attempts failed for portfolio {portfolio_id}")
+        
+        # Check if circuit breaker should open
+        if settings.ENABLE_CIRCUIT_BREAKER and self.circuit_breaker_failures >= settings.CIRCUIT_BREAKER_THRESHOLD:
+            self.circuit_breaker_open = True
+            logger.critical(f"🚨 CIRCUIT BREAKER OPENED after {self.circuit_breaker_failures} failures")
+            
+            # Schedule circuit breaker reset
+            asyncio.create_task(self._reset_circuit_breaker(settings.CIRCUIT_BREAKER_TIMEOUT))
+        
+        # Return error result
+        workflow_results["status"] = "ERROR"
+        workflow_results["error"] = str(last_exception)
+        workflow_results["execution_time_seconds"] = round(time.time() - start_time, 3)
+        return workflow_results
+
+    async def _execute_workflow(
+        self,
+        client_id: str,
+        portfolio_id: str,
+        current_date: datetime,
+        scenario: str,
+        rebalance_threshold: float,
+    ) -> Dict[str, Any]:
+        """Execute the core workflow logic."""
+        workflow_results = {}
+        
         try:
-            # Step 1: Portfolio Analysis
-            logger.debug("Step 1: Portfolio analysis")
+            # Step 1 & 2: Portfolio and Market Analysis IN PARALLEL
+            logger.debug("Steps 1-2: Portfolio and Market analysis (parallel)")
+            
             portfolio_context = {
                 "client_id": client_id,
                 "portfolio_id": portfolio_id,
                 "rebalance_threshold": rebalance_threshold,
             }
             
-            portfolio_decision = await self.portfolio_agent.execute(
-                portfolio_context, client_id=client_id, portfolio_id=portfolio_id
-            )
-            workflow_results["portfolio_analysis"] = portfolio_decision.output_data
-            
-            needs_rebalance = portfolio_decision.output_data.get("needs_rebalance", False)
-            
-            # Step 2: Market Analysis (run in parallel with portfolio)
-            logger.debug("Step 2: Market analysis")
             market_context = {
                 "date": current_date,
                 "scenario": scenario,
             }
             
-            market_decision = await self.market_agent.execute(
-                market_context, client_id=client_id
+            # Run in parallel for performance
+            portfolio_decision, market_decision = await asyncio.gather(
+                self.portfolio_agent.execute(portfolio_context, client_id=client_id, portfolio_id=portfolio_id),
+                self.market_agent.execute(market_context, client_id=client_id),
             )
+            
+            workflow_results["portfolio_analysis"] = portfolio_decision.output_data
             workflow_results["market_analysis"] = market_decision.output_data
             
+            needs_rebalance = portfolio_decision.output_data.get("needs_rebalance", False)
             forecasts = market_decision.output_data.get("forecasts", {})
             
             # Step 3: Risk Assessment
@@ -314,3 +413,21 @@ class AgentOrchestrator:
                 results["failed"] += 1
         
         return results
+
+    async def _reset_circuit_breaker(self, timeout_seconds: int):
+        """Reset circuit breaker after timeout."""
+        logger.info(f"Circuit breaker will reset in {timeout_seconds} seconds")
+        await asyncio.sleep(timeout_seconds)
+        self.circuit_breaker_open = False
+        self.circuit_breaker_failures = 0
+        logger.info("✅ Circuit breaker RESET")
+    
+    def get_metrics(self) -> Dict[str, Any]:
+        """Get orchestrator performance metrics."""
+        return {
+            "total_executions": self.total_executions,
+            "total_errors": self.total_errors,
+            "error_rate": self.total_errors / max(self.total_executions, 1),
+            "circuit_breaker_open": self.circuit_breaker_open,
+            "circuit_breaker_failures": self.circuit_breaker_failures,
+        }

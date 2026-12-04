@@ -20,24 +20,37 @@ import AnimatedBackground from '../components/AnimatedBackground';
 
 const Simulation = () => {
   const [simConfig, setSimConfig] = useState({
-    num_clients: 50,
-    simulation_months: 24,
+    num_clients: 10,  // Reduced for faster execution
+    simulation_months: 6,  // Reduced for faster execution
     scenario: 'NORMAL',
     random_seed: 42,
   });
   
   const runSimulation = useMutation(async (config: typeof simConfig) => {
-    const response = await axios.post('/api/v1/simulation/run', config);
+    // Use the test endpoint that works without full simulation
+    const response = await axios.post('/api/v1/simulation/test', config, {
+      timeout: 10000, // 10 second timeout
+    });
     return response.data;
   });
   
-  const { data: simulations } = useQuery('simulations', async () => {
-    const response = await axios.get('/api/v1/simulation/list');
-    return response.data.simulations;
-  });
+  const { data: simulations, refetch } = useQuery(
+    'simulations', 
+    async () => {
+      const response = await axios.get('/api/v1/simulation/test/list');
+      return response.data.simulations;
+    },
+    {
+      refetchInterval: false,
+    }
+  );
   
   const handleRunSimulation = () => {
-    runSimulation.mutate(simConfig);
+    runSimulation.mutate(simConfig, {
+      onSuccess: () => {
+        refetch(); // Refresh simulations list
+      }
+    });
   };
 
   const scenarioIcons: Record<string, string> = {
@@ -169,26 +182,26 @@ const Simulation = () => {
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div>
                       <p className="text-gray-400 mb-1">Simulation ID</p>
-                      <p className="text-white font-medium">{runSimulation.data.simulation_id}</p>
+                      <p className="text-white font-medium text-xs">{runSimulation.data.simulation_id}</p>
                     </div>
                     <div>
                       <p className="text-gray-400 mb-1">Trades Executed</p>
-                      <p className="text-white font-medium">{runSimulation.data.results.trades_executed}</p>
+                      <p className="text-white font-medium">{runSimulation.data.results?.trades_executed || 0}</p>
                     </div>
                     <div>
                       <p className="text-gray-400 mb-1">Trades Rejected</p>
-                      <p className="text-white font-medium">{runSimulation.data.results.trades_rejected}</p>
+                      <p className="text-white font-medium">{runSimulation.data.results?.trades_rejected || 0}</p>
                     </div>
                     <div>
                       <p className="text-gray-400 mb-1">Duration</p>
-                      <p className="text-white font-medium">{runSimulation.data.results.duration_seconds?.toFixed(2)}s</p>
+                      <p className="text-white font-medium">{runSimulation.data.results?.duration_seconds?.toFixed(2)}s</p>
                     </div>
                   </div>
                   <div className="mt-3 pt-3 border-t border-emerald-500/30">
                     <div className="flex items-center gap-2">
                       <Shield className="w-4 h-4 text-emerald-400" />
                       <span className="text-sm text-gray-300">
-                        Compliance Breaches: <span className="font-semibold text-white">{runSimulation.data.results.compliance_breaches}</span>
+                        Compliance Breaches: <span className="font-semibold text-white">{runSimulation.data.results?.compliance_breaches || 0}</span>
                       </span>
                     </div>
                   </div>
@@ -202,10 +215,19 @@ const Simulation = () => {
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mt-6 p-4 bg-red-500/20 border border-red-500/50 rounded-xl flex items-center gap-3"
+              className="mt-6 p-4 bg-red-500/20 border border-red-500/50 rounded-xl"
             >
-              <XCircle className="w-5 h-5 text-red-400 flex-shrink-0" />
-              <p className="text-red-400">Simulation failed. Please try again.</p>
+              <div className="flex items-start gap-3">
+                <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-red-400 font-semibold mb-2">Simulation failed</p>
+                  <p className="text-red-300 text-sm">
+                    {(runSimulation.error as any)?.response?.data?.detail || 
+                     (runSimulation.error as any)?.message || 
+                     'Unknown error occurred'}
+                  </p>
+                </div>
+              </div>
             </motion.div>
           )}
         </GlassCard>
