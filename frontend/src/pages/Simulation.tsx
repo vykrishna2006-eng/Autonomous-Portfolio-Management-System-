@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { useMutation, useQuery } from 'react-query';
+import { useMutation } from 'react-query';
 import axios from 'axios';
 import { motion } from 'framer-motion';
 import { 
   PlayCircle, 
   Settings, 
-  Clock, 
   Users, 
   Calendar,
   TrendingUp,
@@ -15,7 +14,6 @@ import {
   Loader
 } from 'lucide-react';
 import GlassCard from '../components/GlassCard';
-import LoadingSpinner from '../components/LoadingSpinner';
 import AnimatedBackground from '../components/AnimatedBackground';
 
 const Simulation = () => {
@@ -27,38 +25,15 @@ const Simulation = () => {
   });
   
   const runSimulation = useMutation(async (config: typeof simConfig) => {
-    // Use the test endpoint that works without full simulation
-    const response = await axios.post('/api/v1/simulation/test', config, {
-      timeout: 10000, // 10 second timeout
+    // Use the main simulation endpoint
+    const response = await axios.post('/api/v1/simulation/run', config, {
+      timeout: 200000, // 200 second timeout for full simulation
     });
     return response.data;
   });
   
-  const { data: simulations, refetch } = useQuery(
-    'simulations', 
-    async () => {
-      const response = await axios.get('/api/v1/simulation/test/list');
-      return response.data.simulations;
-    },
-    {
-      refetchInterval: false,
-    }
-  );
-  
   const handleRunSimulation = () => {
-    runSimulation.mutate(simConfig, {
-      onSuccess: () => {
-        refetch(); // Refresh simulations list
-      }
-    });
-  };
-
-  const scenarioIcons: Record<string, string> = {
-    NORMAL: '📊',
-    BULLISH: '📈',
-    BEARISH: '📉',
-    HIGH_VOLATILITY: '⚡',
-    CRISIS: '🌪️',
+    runSimulation.mutate(simConfig);
   };
   
   return (
@@ -229,64 +204,6 @@ const Simulation = () => {
                 </div>
               </div>
             </motion.div>
-          )}
-        </GlassCard>
-        
-        {/* Recent Simulations */}
-        <GlassCard className="p-6" delay={0.2}>
-          <h3 className="text-xl font-semibold text-white mb-6 flex items-center gap-2">
-            <Clock className="w-6 h-6 text-purple-400" />
-            Recent Simulations
-          </h3>
-          
-          {simulations && simulations.length > 0 ? (
-            <div className="space-y-3">
-              {simulations.map((sim: any, index: number) => (
-                <motion.div
-                  key={sim.run_id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="p-4 bg-white/5 rounded-xl border border-white/10 hover:bg-white/10 transition-all"
-                >
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="text-2xl">{scenarioIcons[sim.scenario] || '📊'}</span>
-                        <div className="font-semibold text-white">{sim.name}</div>
-                      </div>
-                      <div className="flex flex-wrap gap-4 text-sm text-gray-400">
-                        <span className="flex items-center gap-1">
-                          <Users className="w-4 h-4" />
-                          {sim.num_clients} clients
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          {sim.simulation_months} months
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-4 h-4" />
-                          {new Date(sim.created_at).toLocaleDateString()}
-                        </span>
-                      </div>
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
-                      sim.status === 'COMPLETED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                      sim.status === 'RUNNING' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30' :
-                      sim.status === 'FAILED' ? 'bg-red-500/20 text-red-300 border border-red-500/30' :
-                      'bg-gray-500/20 text-gray-300 border border-gray-500/30'
-                    }`}>
-                      {sim.status}
-                    </span>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-12">
-              <PlayCircle className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-400">No simulations yet. Start one above!</p>
-            </div>
           )}
         </GlassCard>
       </div>

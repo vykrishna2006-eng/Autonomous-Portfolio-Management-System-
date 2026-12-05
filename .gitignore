@@ -16,23 +16,30 @@ parts/
 sdist/
 var/
 wheels/
-share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
 MANIFEST
-*.manifest
-*.spec
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Virtual Environments
 venv/
+venv-py314/
 ENV/
 env/
-.venv
+env.bak/
+venv.bak/
 
-# IDEs
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.hypothesis/
+*.cover
+.cache
+nosetests.xml
+coverage.xml
+*.log
+
+# IDE
 .vscode/
 .idea/
 *.swp
@@ -40,31 +47,7 @@ env/
 *~
 .DS_Store
 
-# Testing
-.tox/
-.nox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-.hypothesis/
-.pytest_cache/
-htmlcov/
-
-# Type checking
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.pyre/
-.pytype/
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# Environment variables
+# Environment
 .env
 .env.local
 .env.*.local
@@ -76,51 +59,38 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+.pnp
+.pnp.js
+
 # Database
 *.db
 *.sqlite
 *.sqlite3
-
-# Frontend
-frontend/node_modules/
-frontend/build/
-frontend/dist/
-frontend/.env.local
-frontend/.env.development.local
-frontend/.env.test.local
-frontend/.env.production.local
-
-# React
-.pnp
-.pnp.js
-
-# Misc
-.DS_Store
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+data/
 
 # Docker
 *.pid
 *.seed
 *.pid.lock
 
+# OS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
 # Temporary files
 *.tmp
 *.temp
-.tmp/
-temp/
+*.bak
+*.swp
+*~
 
-# Data files (except sample data structure)
-data/*.csv
-data/*.json
-data/*.parquet
-!data/sample_data/.gitkeep
-
-# Reports
-reports/
-*.pdf
-*.html
-!README.md
-!SUBMISSION.md
+# Production
+.next/
+out/

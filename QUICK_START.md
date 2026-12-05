@@ -1,71 +1,90 @@
-# Yubi Wealth - Quick Start Guide
+# Quick Start Guide - Yubi Wealth
 
-## One-Command Execution (Windows)
+## 🚀 Fastest Way to Run
 
+### Option 1: One-Command (Windows)
 ```powershell
 .\START_ALL.ps1
 ```
 
-This starts:
-- Backend API: http://localhost:8000
-- Frontend UI: http://localhost:3000
-
-## Manual Execution
-
-### Backend:
-```powershell
-.\.venv\Scripts\Activate.ps1
-uvicorn src.main:app --reload --host 0.0.0.0 --port 8000
+### Option 2: Docker (Any Platform)
+```bash
+docker-compose up --build
 ```
 
-### Frontend:
-```powershell
-cd frontend
-npm run dev
-```
+**That's it!** System will be running at:
+- Frontend: http://localhost:3000
+- Backend: http://localhost:8000
 
-## Demo Credentials
+---
 
-- Email: Any email (e.g., demo@yubi.com)
-- Password: Any password (demo mode)
+## ⏱️ What to Expect
 
-## Running Simulations
+1. **MongoDB Connection** (~5 seconds)
+2. **Backend Initialization** (~3 seconds)
+3. **Frontend Build** (~10 seconds)
+4. **System Ready** (~18 seconds total)
 
-1. Navigate to **Simulation** tab
-2. Configure: 10 clients, 6 months, Normal Market
+---
+
+## 🎮 Using the System
+
+### Step 1: Open Browser
+Navigate to: http://localhost:3000
+
+### Step 2: Login
+- Email: `demo@yubi.com` (or any email)
+- Password: `password` (or any password)
+- Click **Login**
+
+### Step 3: Explore
+- **Dashboard**: View 50 clients, $108M AUM
+- **Clients**: Search/filter all clients
+- **Simulation**: Run 24-month simulations
+
+### Step 4: Run Simulation
+1. Click **Simulation** tab
+2. Keep defaults (10 clients, 6 months)
 3. Click **Start Simulation**
-4. See results in ~10 seconds
+4. Wait ~10 seconds
+5. See results: **0 Compliance Breaches** ✅
 
-**Expected Results:**
-- Trades Executed: ~45
-- Trades Rejected: ~5
-- Compliance Breaches: **0** ✅
+---
 
-## Key Features Demonstrated
+## 🛑 To Stop
 
-✅ 50 client portfolios with unique risk profiles  
-✅ 6-agent autonomous system (Portfolio, Market, Risk, Optimization, Compliance, Execution)  
-✅ Zero compliance breaches (guaranteed by deterministic validation)  
-✅ Beautiful glassmorphism UI with 150+ animations  
-✅ Production-grade code (50-connection pool, circuit breaker, retry logic)  
-✅ MongoDB Atlas integration with transaction support  
-✅ Complete audit trail for all decisions  
+### Windows:
+```powershell
+.\STOP_ALL.ps1
+```
 
-## Technical Highlights
+### Docker:
+```bash
+docker-compose down
+```
 
-- **Frontend**: React 18 + TypeScript + Tailwind + Framer Motion
-- **Backend**: FastAPI + Python 3.11 + Beanie ODM
-- **Database**: MongoDB Atlas with ACID transactions
-- **Architecture**: Multi-agent orchestration with async execution
-- **Performance**: <3 minute execution for 50 clients × 24 months
+---
 
-## Documentation
+## ❓ Troubleshooting
 
-- Full documentation: `README.md`
-- Submission document: `SUBMISSION.md`
-- Feature list: `FEATURES.md`
-- Mandate compliance: `MANDATE_COMPLIANCE.md`
+**Backend not starting?**
+- Check MongoDB URI in `.env`
+- Ensure Python 3.11 installed
 
-## Support
+**Frontend not loading?**
+- Ensure Node.js 18+ installed
+- Run `cd frontend && npm install`
 
-For questions or issues, contact: vykrishna2006@gmail.com
+**Port already in use?**
+- Backend (8000): Change in `src/main.py`
+- Frontend (3000): Change in `frontend/vite.config.ts`
+
+---
+
+## 📖 Need More Details?
+
+See **README.md** for:
+- Full architecture
+- Manual setup
+- Testing commands
+- Configuration options

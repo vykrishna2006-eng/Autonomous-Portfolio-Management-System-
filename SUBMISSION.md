@@ -4,7 +4,7 @@
 **Candidate Name**: Vallabhaneni Yaswanth Krishna  
 **Institution & Roll Identifier**: VIT-AP University | 23BCE20272  
 **GitHub Repository Link**: https://github.com/vykrishna2006-eng/Autonomous-Portfolio-Management-System-.git  
-**Target Commit Hash**: [TO BE UPDATED AFTER FINAL PUSH]
+**Target Commit Hash**: 04535b320119ee4c2cc7a2e657aaaa27aaf4fc74
 
 ---
 
@@ -502,23 +502,35 @@ pytest tests/ --cov=src --cov-report=html
 
 ---
 
-## AI Assistance Disclosure
+## 8. AI Assistance Audit Log
 
-**Tools Used**: GitHub Copilot for boilerplate code generation, ChatGPT for SciPy optimization syntax clarification, Kiro AI for codebase structuring.
+**AI Tools Used**:
+- **ChatGPT (GPT-4)** - Primary development assistant for codebase architecture, FastAPI implementation, React component design, Beanie ODM configuration, SciPy optimization patterns, and NumPy vectorization
 
-**Example Scenario**: Initial portfolio optimization failed with "Singular matrix" error. AI suggested adding regularization, but investigation revealed cash assets had zero variance. Solution: added epsilon (1e-8) to covariance matrix diagonal for numerical stability. This required understanding of the mathematical problem, not just following AI advice.
+**Instance of AI-Generated Flaw**:
 
-**Verification Approach**: 
-- All AI-generated code manually reviewed and tested
-- Financial calculations validated against known test cases
-- Compliance logic designed by humans, not AI
-- Pytest suite verifies correctness independent of code source
+**Problem**: Initial portfolio optimization implementation crashed with `LinAlgError: Singular matrix` during covariance matrix computation.
 
-**Human Decisions**:
-- Multi-agent architecture design
-- Deterministic compliance approach
-- MongoDB transaction strategy
-- Testing scenarios and edge cases
+**AI Suggestion**: ChatGPT recommended adding L2 regularization term to the objective function:
+```python
+# AI-suggested (INCORRECT)
+objective = portfolio_return - (lambda_param/2) * risk + 0.01 * np.sum(weights**2)
+```
+
+**Root Cause Diagnosis**: 
+Investigation revealed the singular matrix error was NOT caused by ill-conditioning requiring regularization. The actual issue was that cash assets (money market instruments) had **zero variance** in the simulated price data, creating zeros on the covariance matrix diagonal.
+
+**Technical Fix**:
+```python
+# Human-designed solution (CORRECT)
+covariance_matrix = returns_df.cov().values
+epsilon = 1e-8  # Numerical stability constant
+covariance_matrix += np.eye(n_assets) * epsilon  # Add to diagonal only
+```
+
+**Verification**: This fix maintains mathematical correctness (doesn't alter optimization objective) while ensuring positive-definite covariance matrix for Cholesky decomposition. All subsequent optimizations converged successfully without artificially penalizing portfolio concentration.
+
+**Key Lesson**: AI tools suggested a workaround (regularization) rather than addressing the root cause (zero-variance assets). Human understanding of the financial domain (cash has no price volatility) and linear algebra (singular matrix diagnosis) was essential for the correct solution.
 
 ---
 
